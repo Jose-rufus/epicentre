@@ -1,0 +1,2203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>EpiCentre | Earthquake Catalog Dashboard</title>
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+
+    <style>
+      :root {
+        --ink: #0c0f14;
+        --panel: #12161d;
+        --panel-line: #232a35;
+        --paper: #e9e6dd;
+        --paper-dim: #9aa1ad;
+        --amp: #ff6a3d;
+        --calm: #3ecf9a;
+        --focus: #f4c95d;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+
+        min-height: 100vh;
+
+        background: var(--ink);
+
+        background-image:
+          radial-gradient(
+            ellipse 900px 500px at 15% -10%,
+            rgba(255, 106, 61, 0.1),
+            transparent 60%
+          ),
+          radial-gradient(
+            ellipse 700px 500px at 100% 10%,
+            rgba(62, 207, 154, 0.08),
+            transparent 60%
+          );
+
+        color: var(--paper);
+
+        font-family: "Space Grotesk", sans-serif;
+
+        padding: 40px 20px 70px;
+      }
+
+      .container {
+        width: 100%;
+
+        max-width: 1050px;
+
+        margin: auto;
+      }
+
+      /* =========================
+       SEISMOGRAPH
+    ========================= */
+
+      .trace-wrap {
+        border: 1px solid var(--panel-line);
+
+        background: var(--panel);
+
+        border-radius: 5px;
+
+        padding: 15px 20px 0;
+
+        margin-bottom: 28px;
+
+        overflow: hidden;
+      }
+
+      .trace-wrap svg {
+        width: 100%;
+
+        height: 65px;
+
+        display: block;
+      }
+
+      .trace-line {
+        fill: none;
+
+        stroke: var(--amp);
+
+        stroke-width: 1.6;
+
+        stroke-linecap: round;
+
+        stroke-linejoin: round;
+      }
+
+      .trace-baseline {
+        stroke: var(--panel-line);
+
+        stroke-width: 1;
+      }
+
+      .trace-meta {
+        display: flex;
+
+        justify-content: space-between;
+
+        padding: 8px 2px 13px;
+
+        font-family: "JetBrains Mono", monospace;
+
+        font-size: 10px;
+
+        color: var(--paper-dim);
+
+        text-transform: uppercase;
+
+        letter-spacing: 0.06em;
+      }
+
+      .live::before {
+        content: "";
+
+        display: inline-block;
+
+        width: 6px;
+
+        height: 6px;
+
+        background: var(--calm);
+
+        border-radius: 50%;
+
+        margin-right: 6px;
+
+        box-shadow: 0 0 6px var(--calm);
+      }
+
+      /* =========================
+       HEADER
+    ========================= */
+
+      .eyebrow {
+        color: var(--amp);
+
+        font-family: "JetBrains Mono", monospace;
+
+        font-size: 11px;
+
+        letter-spacing: 0.15em;
+
+        text-transform: uppercase;
+
+        margin: 0 0 8px;
+      }
+
+      h1 {
+        margin: 0 0 8px;
+
+        font-size: clamp(28px, 5vw, 42px);
+
+        letter-spacing: -0.02em;
+      }
+
+      .subtitle {
+        color: var(--paper-dim);
+
+        max-width: 750px;
+
+        line-height: 1.6;
+
+        margin-bottom: 30px;
+      }
+
+      /* =========================
+       FORM
+    ========================= */
+
+      form {
+        width: 100%;
+      }
+
+      .field-groups {
+        display: grid;
+
+        grid-template-columns: 1fr 1fr;
+
+        gap: 20px;
+      }
+
+      fieldset {
+        border: 1px solid var(--panel-line);
+
+        background: rgba(255, 255, 255, 0.015);
+
+        border-radius: 5px;
+
+        padding: 20px;
+
+        margin: 0;
+      }
+
+      legend {
+        color: var(--amp);
+
+        font-family: "JetBrains Mono", monospace;
+
+        font-size: 11px;
+
+        text-transform: uppercase;
+
+        letter-spacing: 0.1em;
+
+        padding: 0 8px;
+      }
+
+      .field {
+        margin-bottom: 15px;
+      }
+
+      label {
+        display: block;
+
+        color: var(--paper-dim);
+
+        font-size: 12px;
+
+        margin-bottom: 6px;
+      }
+
+      .key {
+        color: var(--amp);
+
+        font-family: "JetBrains Mono", monospace;
+
+        margin-right: 5px;
+      }
+
+      input {
+        width: 100%;
+
+        padding: 11px 12px;
+
+        background: var(--ink);
+
+        color: var(--paper);
+
+        border: 1px solid var(--panel-line);
+
+        border-radius: 3px;
+
+        outline: none;
+
+        font-family: "JetBrains Mono", monospace;
+
+        font-size: 13px;
+      }
+
+      input::placeholder {
+        color: #555c68;
+      }
+
+      input:focus {
+        border-color: var(--focus);
+
+        box-shadow: 0 0 0 3px rgba(244, 201, 93, 0.1);
+      }
+
+      /* =========================
+       BUTTON
+    ========================= */
+
+      .submit-row {
+        margin-top: 22px;
+
+        display: flex;
+
+        align-items: center;
+
+        gap: 15px;
+      }
+
+      button {
+        border: none;
+
+        background: var(--amp);
+
+        color: #17110d;
+
+        padding: 13px 28px;
+
+        border-radius: 3px;
+
+        font-size: 15px;
+
+        font-weight: 700;
+
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: #ff805b;
+      }
+
+      .hint {
+        color: var(--paper-dim);
+
+        font-family: "JetBrains Mono", monospace;
+
+        font-size: 11px;
+      }
+
+      /* =========================
+       RESULT
+    ========================= */
+
+      .result {
+        margin-top: 30px;
+      }
+
+      .readout {
+        display: flex;
+
+        align-items: center;
+
+        gap: 18px;
+
+        padding: 17px 20px;
+
+        border: 1px solid rgba(62, 207, 154, 0.35);
+
+        background: rgba(62, 207, 154, 0.07);
+
+        border-radius: 4px;
+      }
+
+      .result .label {
+        color: var(--calm);
+
+        font-family: "JetBrains Mono", monospace;
+
+        font-size: 11px;
+
+        text-transform: uppercase;
+
+        letter-spacing: 0.1em;
+      }
+
+      .value {
+        color: var(--paper);
+
+        font-family: "JetBrains Mono", monospace;
+
+        font-size: 19px;
+      }
+
+      /* =========================
+       PREDICTION COUNT
+    ========================= */
+
+      .prediction-count {
+        display: inline-flex;
+
+        align-items: center;
+
+        gap: 12px;
+
+        margin-top: 15px;
+
+        padding: 12px 18px;
+
+        border: 1px solid rgba(244, 201, 93, 0.35);
+
+        background: rgba(244, 201, 93, 0.07);
+
+        border-radius: 4px;
+      }
+
+      .count-label {
+        color: var(--focus);
+
+        font-family: "JetBrains Mono", monospace;
+
+        font-size: 11px;
+
+        text-transform: uppercase;
+
+        letter-spacing: 0.08em;
+      }
+
+      .count-value {
+        color: var(--paper);
+
+        font-family: "JetBrains Mono", monospace;
+
+        font-size: 20px;
+
+        font-weight: 600;
+      }
+
+      /* =========================
+       RECOMMENDATION
+    ========================= */
+
+      .recommendation {
+        margin-top: 15px;
+
+        padding: 18px 20px;
+
+        border: 1px solid rgba(255, 106, 61, 0.35);
+
+        background: rgba(255, 106, 61, 0.07);
+
+        border-radius: 4px;
+      }
+
+      .recommendation-title {
+        color: var(--amp);
+
+        font-family: "JetBrains Mono", monospace;
+
+        font-size: 11px;
+
+        text-transform: uppercase;
+
+        letter-spacing: 0.1em;
+
+        margin-bottom: 8px;
+      }
+
+      .recommendation-text {
+        color: var(--paper);
+
+        line-height: 1.6;
+
+        font-size: 14px;
+      }
+
+      /* =========================
+       HISTORY DROPDOWN
+    ========================= */
+
+      .history {
+        margin-top: 35px;
+
+        border: 1px solid var(--panel-line);
+
+        background: var(--panel);
+
+        border-radius: 5px;
+
+        overflow: hidden;
+      }
+
+      .history details {
+        width: 100%;
+      }
+
+      .history summary {
+        padding: 18px 20px;
+
+        cursor: pointer;
+
+        display: flex;
+
+        justify-content: space-between;
+
+        align-items: center;
+
+        color: var(--paper);
+
+        font-size: 17px;
+
+        font-weight: 600;
+
+        list-style: none;
+      }
+
+      .history summary::-webkit-details-marker {
+        display: none;
+      }
+
+      .history summary::before {
+        content: "▶";
+
+        color: var(--amp);
+
+        font-size: 11px;
+
+        margin-right: 12px;
+
+        transition: transform 0.2s;
+      }
+
+      .history details[open] summary::before {
+        transform: rotate(90deg);
+      }
+
+      .history-title {
+        display: flex;
+
+        align-items: center;
+      }
+
+      .history-count {
+        color: var(--paper-dim);
+
+        font-family: "JetBrains Mono", monospace;
+
+        font-size: 10px;
+
+        font-weight: 400;
+      }
+
+      .history-body {
+        border-top: 1px solid var(--panel-line);
+
+        padding: 20px;
+
+        overflow-x: auto;
+      }
+
+      .history-note {
+        color: var(--paper-dim);
+
+        font-family: "JetBrains Mono", monospace;
+
+        font-size: 11px;
+
+        margin-bottom: 15px;
+      }
+
+      .history-table {
+        width: 100%;
+
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+
+        border-collapse: collapse;
+
+        font-family: "JetBrains Mono", monospace;
+
+        font-size: 11px;
+      }
+
+      th {
+        text-align: left;
+
+        color: var(--amp);
+
+        background: var(--ink);
+
+        padding: 12px;
+
+        border-bottom: 1px solid var(--panel-line);
+
+        white-space: nowrap;
+      }
+
+      td {
+        padding: 12px;
+
+        color: var(--paper-dim);
+
+        border-bottom: 1px solid var(--panel-line);
+
+        vertical-align: top;
+
+        white-space: nowrap;
+      }
+
+      tr:hover td {
+        background: rgba(255, 255, 255, 0.025);
+
+        color: var(--paper);
+      }
+
+      .empty-history {
+        text-align: center;
+
+        color: var(--paper-dim);
+
+        padding: 25px;
+
+        font-family: "JetBrains Mono", monospace;
+      }
+
+      /* =========================
+       MOBILE
+    ========================= */
+
+      @media (max-width: 750px) {
+        .field-groups {
+          grid-template-columns: 1fr;
+        }
+
+        .submit-row {
+          flex-direction: column;
+
+          align-items: flex-start;
+        }
+
+        .readout {
+          flex-direction: column;
+
+          align-items: flex-start;
+
+          gap: 8px;
+        }
+
+        .trace-meta {
+          flex-direction: column;
+
+          gap: 6px;
+        }
+      }
+
+      /* =========================
+   CONTACT SECTION
+========================= */
+
+      .contact-section {
+        margin-top: 45px;
+        padding: 30px 0;
+      }
+
+      /* =========================
+   HEADER
+========================= */
+
+      .contact-header {
+        margin-bottom: 25px;
+      }
+
+      .contact-header h2 {
+        margin: 0 0 8px;
+
+        font-size: 30px;
+
+        color: var(--paper);
+      }
+
+      .contact-header p:last-child {
+        color: var(--paper-dim);
+
+        line-height: 1.6;
+
+        max-width: 650px;
+      }
+
+      /* =========================
+   CONTENT
+========================= */
+
+      .contact-content {
+        display: grid;
+
+        grid-template-columns: 1fr 1fr;
+
+        gap: 20px;
+      }
+
+      /* =========================
+   CONTACT INFORMATION
+========================= */
+
+      .contact-info {
+        border: 1px solid var(--panel-line);
+
+        background: var(--panel);
+
+        border-radius: 5px;
+
+        padding: 22px;
+      }
+
+      /* =========================
+   CONTACT ITEM
+========================= */
+
+      .contact-item {
+        display: flex;
+
+        align-items: center;
+
+        gap: 15px;
+
+        padding: 15px 0;
+
+        border-bottom: 1px solid var(--panel-line);
+      }
+
+      .contact-item:last-child {
+        border-bottom: none;
+      }
+
+      /* =========================
+   ICON
+========================= */
+
+      .contact-icon {
+        width: 38px;
+
+        height: 38px;
+
+        display: flex;
+
+        align-items: center;
+
+        justify-content: center;
+
+        border: 1px solid rgba(255, 106, 61, 0.35);
+
+        color: var(--amp);
+
+        border-radius: 4px;
+
+        font-size: 18px;
+
+        flex-shrink: 0;
+      }
+
+      /* =========================
+   LABEL
+========================= */
+
+      .contact-label {
+        display: block;
+
+        color: var(--amp);
+
+        font-family: "JetBrains Mono", monospace;
+
+        font-size: 10px;
+
+        text-transform: uppercase;
+
+        letter-spacing: 0.1em;
+
+        margin-bottom: 5px;
+      }
+
+      /* =========================
+   VALUE
+========================= */
+
+      .contact-value {
+        color: var(--paper);
+
+        font-size: 14px;
+      }
+
+      /* =========================
+   FORM
+========================= */
+
+      .contact-form {
+        border: 1px solid var(--panel-line);
+
+        background: var(--panel);
+
+        border-radius: 5px;
+
+        padding: 22px;
+      }
+
+      /* =========================
+   FORM FIELD
+========================= */
+
+      .contact-field {
+        margin-bottom: 15px;
+      }
+
+      /* =========================
+   FORM LABEL
+========================= */
+
+      .contact-field label {
+        color: var(--paper-dim);
+
+        display: block;
+
+        margin-bottom: 6px;
+
+        font-size: 12px;
+      }
+
+      /* =========================
+   INPUT / TEXTAREA
+========================= */
+
+      .contact-field input,
+      .contact-field textarea {
+        width: 100%;
+
+        padding: 11px 12px;
+
+        background: var(--ink);
+
+        color: var(--paper);
+
+        border: 1px solid var(--panel-line);
+
+        border-radius: 3px;
+
+        outline: none;
+
+        font-family: "JetBrains Mono", monospace;
+
+        font-size: 13px;
+
+        resize: vertical;
+      }
+
+      /* =========================
+   PLACEHOLDER
+========================= */
+
+      .contact-field input::placeholder,
+      .contact-field textarea::placeholder {
+        color: #555c68;
+      }
+
+      /* =========================
+   FOCUS
+========================= */
+
+      .contact-field input:focus,
+      .contact-field textarea:focus {
+        border-color: var(--focus);
+
+        box-shadow: 0 0 0 3px rgba(244, 201, 93, 0.1);
+      }
+
+      /* =========================
+   SEND BUTTON
+========================= */
+
+      .contact-button {
+        width: 100%;
+
+        border: none;
+
+        background: var(--amp);
+
+        color: #17110d;
+
+        padding: 13px 20px;
+
+        border-radius: 3px;
+
+        font-size: 14px;
+
+        font-weight: 700;
+
+        cursor: pointer;
+      }
+
+      /* =========================
+   BUTTON HOVER
+========================= */
+
+      .contact-button:hover {
+        background: #ff805b;
+      }
+
+      /* =========================
+   MOBILE
+========================= */
+
+      @media (max-width: 750px) {
+        .contact-content {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* =========================
+   RISK LEVEL
+========================= */
+
+      .risk-card {
+        margin-top: 15px;
+
+        padding: 18px 20px;
+
+        border: 1px solid rgba(255, 106, 61, 0.35);
+
+        background: rgba(255, 106, 61, 0.07);
+
+        border-radius: 4px;
+      }
+
+      .risk-title {
+        color: var(--amp);
+
+        font-family: "JetBrains Mono", monospace;
+
+        font-size: 11px;
+
+        text-transform: uppercase;
+
+        letter-spacing: 0.1em;
+
+        margin-bottom: 8px;
+      }
+
+      .risk-value {
+        color: var(--paper);
+
+        font-family: "JetBrains Mono", monospace;
+
+        font-size: 22px;
+
+        font-weight: 600;
+      }
+
+      .map-section {
+        margin-top: 35px;
+
+        border: 1px solid var(--panel-line);
+
+        background: var(--panel);
+
+        border-radius: 5px;
+
+        overflow: hidden;
+      }
+
+      .map-header {
+        padding: 18px 20px;
+
+        border-bottom: 1px solid var(--panel-line);
+      }
+
+      .map-title {
+        color: var(--amp);
+
+        font-family: "JetBrains Mono", monospace;
+
+        font-size: 11px;
+
+        text-transform: uppercase;
+
+        letter-spacing: 0.1em;
+      }
+
+      .map-description {
+        margin-top: 7px;
+
+        color: var(--paper-dim);
+
+        font-size: 13px;
+      }
+
+      .map-controls {
+        display: flex;
+
+        gap: 10px;
+
+        padding: 15px 20px;
+
+        background: var(--ink);
+
+        border-bottom: 1px solid var(--panel-line);
+      }
+
+      .map-search {
+        flex: 1;
+      }
+
+      .map-button {
+        padding: 11px 18px;
+
+        border: none;
+
+        border-radius: 4px;
+
+        background: var(--amp);
+
+        color: #17110d;
+
+        font-weight: 700;
+
+        cursor: pointer;
+      }
+
+      .map-button:hover {
+        background: #ff805b;
+      }
+
+      #earthquakeMap {
+        width: 100%;
+
+        height: 500px;
+
+        z-index: 1;
+      }
+
+      .coordinates-panel {
+        display: grid;
+
+        grid-template-columns: repeat(3, 1fr);
+
+        gap: 10px;
+
+        padding: 15px 20px;
+
+        border-top: 1px solid var(--panel-line);
+
+        background: var(--ink);
+      }
+
+      .coordinate-box {
+        padding: 12px;
+
+        border: 1px solid var(--panel-line);
+
+        border-radius: 4px;
+
+        background: var(--panel);
+      }
+
+      .coordinate-label {
+        display: block;
+
+        color: var(--paper-dim);
+
+        font-family: "JetBrains Mono", monospace;
+
+        font-size: 10px;
+
+        text-transform: uppercase;
+
+        margin-bottom: 5px;
+      }
+
+      .coordinate-value {
+        color: var(--paper);
+
+        font-family: "JetBrains Mono", monospace;
+
+        font-size: 14px;
+      }
+
+      .map-instruction {
+        padding: 12px 20px;
+
+        color: var(--paper-dim);
+
+        font-family: "JetBrains Mono", monospace;
+
+        font-size: 11px;
+
+        border-top: 1px solid var(--panel-line);
+      }
+
+      @media (max-width: 750px) {
+        #earthquakeMap {
+          height: 400px;
+        }
+
+        .map-controls {
+          flex-direction: column;
+        }
+
+        .coordinates-panel {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .map-button.secondary {
+        background: var(--focus);
+      }
+
+      .map-filters {
+        display: flex;
+        gap: 15px;
+        padding: 15px 20px;
+        border-top: 1px solid var(--panel-line);
+        background: var(--ink);
+      }
+
+      .filter-group {
+        flex: 1;
+      }
+
+      .filter-group label {
+        display: block;
+        margin-bottom: 6px;
+      }
+
+      .filter-group input,
+      .filter-group select {
+        width: 100%;
+        padding: 10px;
+        background: var(--panel);
+        color: var(--paper);
+        border: 1px solid var(--panel-line);
+        border-radius: 4px;
+        font-family: "JetBrains Mono", monospace;
+      }
+
+      #earthquakeMap {
+        height: 550px;
+        background: #d8e8ed;
+      }
+
+      .map-statistics {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        padding: 15px 20px;
+        border-top: 1px solid var(--panel-line);
+        background: var(--ink);
+      }
+
+      .map-stat,
+      .selected-grid div {
+        padding: 12px;
+        border: 1px solid var(--panel-line);
+        background: var(--panel);
+        border-radius: 4px;
+      }
+
+      .map-stat-label,
+      .selected-grid span {
+        display: block;
+        color: var(--paper-dim);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10px;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+      }
+
+      .map-stat-value {
+        color: var(--paper);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 20px;
+        font-weight: 600;
+      }
+
+      .map-stat-value.high {
+        color: #ff6a3d;
+      }
+      .map-stat-value.moderate {
+        color: #f4c95d;
+      }
+      .map-stat-value.low {
+        color: #3ecf9a;
+      }
+
+      .selected-earthquake {
+        margin: 15px 20px;
+        padding: 18px;
+        border: 1px solid rgba(255, 106, 61, 0.4);
+        background: rgba(255, 106, 61, 0.06);
+        border-radius: 5px;
+      }
+
+      .selected-title {
+        color: var(--amp);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        margin-bottom: 15px;
+      }
+
+      .selected-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+
+      .selected-grid strong {
+        color: var(--paper);
+        font-size: 13px;
+      }
+
+      .use-earthquake-button {
+        width: 100%;
+        margin-top: 15px;
+        padding: 13px;
+        border: none;
+        border-radius: 4px;
+        background: var(--amp);
+        color: #17110d;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .use-earthquake-button:hover {
+        background: #ff805b;
+      }
+
+      @media (max-width: 750px) {
+        .map-controls,
+        .map-filters {
+          flex-direction: column;
+        }
+
+        .map-statistics,
+        .selected-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+      <!-- =========================
+       SEISMOGRAPH
+  ========================= -->
+
+      <div class="trace-wrap">
+        <svg viewBox="0 0 900 64" preserveAspectRatio="none">
+          <line x1="0" y1="32" x2="900" y2="32" class="trace-baseline" />
+
+          <path
+            class="trace-line"
+            d="
+        M0,32
+        L80,32
+        L100,30
+        L120,34
+        L150,32
+        L170,32
+        L185,8
+        L195,55
+        L205,15
+        L215,46
+        L225,32
+        L260,32
+        L300,32
+        L320,5
+        L330,58
+        L340,17
+        L350,44
+        L360,32
+        L420,32
+        L470,32
+        L490,20
+        L500,40
+        L515,32
+        L570,32
+        L610,32
+        L625,7
+        L635,57
+        L645,17
+        L655,43
+        L665,32
+        L900,32
+        "
+          />
+        </svg>
+
+        <div class="trace-meta">
+          <span class="live"> station · earthquake-01 </span>
+
+          <span> model · decision tree </span>
+        </div>
+      </div>
+
+      <!-- =========================
+       HEADER
+  ========================= -->
+
+      <p class="eyebrow">Seismic Record Classifier</p>
+
+      <h1>Earthquake Status Predictor</h1>
+
+      <p class="subtitle">
+        Enter earthquake record details below. The machine learning model
+        analyzes the seismic parameters and provides a predicted status.
+      </p>
+
+      <!-- =========================
+       FORM
+  ========================= -->
+
+      <form action="{{ url_for('predict') }}" method="post">
+        <div class="field-groups">
+          <!-- =========================
+           LEFT SIDE
+      ========================= -->
+
+          <fieldset>
+            <legend>Event &amp; Location</legend>
+
+            <div class="field">
+              <label>
+                <span class="key"> time </span>
+
+                Event timestamp
+              </label>
+
+              <input
+                type="text"
+                name="time"
+                placeholder="2026-01-07 04:12:56.792000+00:00"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label>
+                <span class="key"> latitude </span>
+
+                Latitude
+              </label>
+
+              <input
+                type="text"
+                name="latitude"
+                placeholder="7.2863"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label>
+                <span class="key"> longitude </span>
+
+                Longitude
+              </label>
+
+              <input
+                type="text"
+                name="longitude"
+                placeholder="127.0595"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label>
+                <span class="key"> depth </span>
+
+                Depth (km)
+              </label>
+
+              <input type="text" name="depth" placeholder="11.854" required />
+            </div>
+
+            <div class="field">
+              <label>
+                <span class="key"> mag </span>
+
+                Magnitude
+              </label>
+
+              <input type="text" name="mag" placeholder="5.5" required />
+            </div>
+
+            <div class="field">
+              <label>
+                <span class="key"> magType </span>
+
+                Magnitude type
+              </label>
+
+              <input type="text" name="magType" placeholder="mww" required />
+            </div>
+
+            <div class="field">
+              <label>
+                <span class="key"> nst </span>
+
+                Number of stations
+              </label>
+
+              <input type="text" name="nst" placeholder="58" required />
+            </div>
+
+            <div class="field">
+              <label>
+                <span class="key"> gap </span>
+
+                Azimuthal gap
+              </label>
+
+              <input type="text" name="gap" placeholder="53" required />
+            </div>
+
+            <div class="field">
+              <label>
+                <span class="key"> dmin </span>
+
+                Minimum distance
+              </label>
+
+              <input type="text" name="dmin" placeholder="1.485" required />
+            </div>
+          </fieldset>
+
+          <!-- =========================
+           RIGHT SIDE
+      ========================= -->
+
+          <fieldset>
+            <legend>Measurements &amp; Record</legend>
+
+            <div class="field">
+              <label>
+                <span class="key"> rms </span>
+
+                RMS
+              </label>
+
+              <input type="text" name="rms" placeholder="1.4" required />
+            </div>
+
+            <div class="field">
+              <label>
+                <span class="key"> id </span>
+
+                Earthquake ID
+              </label>
+
+              <input type="text" name="id" placeholder="us7000rn4a" required />
+            </div>
+
+            <div class="field">
+              <label>
+                <span class="key"> updated </span>
+
+                Updated time
+              </label>
+
+              <input
+                type="text"
+                name="updated"
+                placeholder="2026-01-07T16:31:18.040Z"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label>
+                <span class="key"> place </span>
+
+                Location
+              </label>
+
+              <input
+                type="text"
+                name="place"
+                placeholder="53 km E of Santiago, Philippines"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label>
+                <span class="key"> type </span>
+
+                Event type
+              </label>
+
+              <input
+                type="text"
+                name="type"
+                placeholder="earthquake"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label>
+                <span class="key"> horizontalError </span>
+
+                Horizontal error
+              </label>
+
+              <input
+                type="text"
+                name="horizontalError"
+                placeholder="5.21"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label>
+                <span class="key"> depthError </span>
+
+                Depth error
+              </label>
+
+              <input
+                type="text"
+                name="depthError"
+                placeholder="4.721"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label>
+                <span class="key"> magError </span>
+
+                Magnitude error
+              </label>
+
+              <input type="text" name="magError" placeholder="0.098" required />
+            </div>
+
+            <div class="field">
+              <label>
+                <span class="key"> magNst </span>
+
+                Magnitude stations
+              </label>
+
+              <input type="text" name="magNst" placeholder="10" required />
+            </div>
+          </fieldset>
+        </div>
+
+        <!-- =========================
+         SUBMIT
+    ========================= -->
+
+        <div class="submit-row">
+          <button type="submit">Run Prediction</button>
+
+          <span class="hint"> → analyze earthquake record </span>
+        </div>
+      </form>
+
+      <!-- =========================
+       RESULT
+  ========================= -->
+
+      <div class="result">
+        <div class="readout">
+          <span class="label"> Predicted status </span>
+
+          <span class="value"> {{ prediction_text }} </span>
+        </div>
+
+        <div class="prediction-count">
+          <span class="count-label"> Total predictions </span>
+
+          <span class="count-value"> {{ prediction_count }} </span>
+        </div>
+
+        {% if recommendation_text %}
+
+        <div class="recommendation">
+          <div class="recommendation-title">Safety Recommendation</div>
+
+          <div class="recommendation-text">{{ recommendation_text }}</div>
+        </div>
+
+        {% endif %}
+      </div>
+
+      <!-- =========================
+       HISTORY DROPDOWN
+  ========================= -->
+
+      <div class="history">
+        <details>
+          <summary>
+            <span class="history-title"> Prediction History </span>
+
+            <span class="history-count">
+              {{ prediction_count }} predictions
+            </span>
+          </summary>
+
+          <div class="history-body">
+            <div class="history-note">
+              Previous prediction records with timestamp and input data.
+            </div>
+
+            <div class="history-table">
+              {% if history %}
+
+              <table>
+                <thead>
+                  <tr>
+                    <th>Prediction No</th>
+
+                    <th>Timestamp</th>
+
+                    <th>Input Data</th>
+
+                    <th>Prediction</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {% for item in history %}
+
+                  <tr>
+                    <td>{{ item.number }}</td>
+
+                    <td>{{ item.timestamp }}</td>
+
+                    <td>{{ item.input }}</td>
+
+                    <td>{{ item.prediction }}</td>
+                  </tr>
+
+                  {% endfor %}
+                </tbody>
+              </table>
+
+              {% else %}
+
+              <div class="empty-history">No prediction history available.</div>
+
+              {% endif %}
+            </div>
+          </div>
+        </details>
+      </div>
+      <!-- =========================
+     EARTHQUAKE RISK LEVEL
+========================= -->
+
+      <div class="risk-card">
+        <div class="risk-title">Earthquake Risk Level</div>
+
+        <div class="risk-value">{{ risk_level or "Waiting..." }}</div>
+      </div>
+
+      <section class="map-section">
+        <div class="map-header">
+          <div class="map-title">Interactive Earthquake Analysis Map</div>
+
+          <div class="map-description">
+            Explore earthquake events from the dataset. Click a marker to view
+            details and load the event into the prediction form.
+          </div>
+        </div>
+
+        <div class="map-controls">
+          <input
+            type="text"
+            id="mapSearch"
+            class="map-search"
+            placeholder="Search earthquake location..."
+            aria-label="Search earthquake locations"
+          />
+
+          <button type="button" class="map-button" onclick="searchEarthquake()">
+            Search
+          </button>
+
+          <button
+            type="button"
+            class="map-button secondary"
+            onclick="showAllEarthquakes()"
+          >
+            Show All
+          </button>
+        </div>
+
+        <div class="map-filters">
+          <div class="filter-group">
+            <label for="magnitudeFilter">Minimum Magnitude</label>
+
+            <input
+              type="number"
+              id="magnitudeFilter"
+              min="0"
+              max="10"
+              step="0.1"
+              value="0"
+              onchange="filterEarthquakes()"
+            />
+          </div>
+
+          <div class="filter-group">
+            <label for="riskFilter">Risk Level</label>
+
+            <select id="riskFilter" onchange="filterEarthquakes()">
+              <option value="all">All Risk Levels</option>
+              <option value="Low Risk">Low Risk</option>
+              <option value="Moderate Risk">Moderate Risk</option>
+              <option value="High Risk">High Risk</option>
+              <option value="Critical Risk">Critical Risk</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="earthquakeMap" aria-label="Earthquake location map"></div>
+
+        <div class="map-statistics">
+          <div class="map-stat">
+            <span class="map-stat-label">Earthquakes</span>
+            <span id="totalEarthquakes" class="map-stat-value">0</span>
+          </div>
+
+          <div class="map-stat">
+            <span class="map-stat-label">High Risk</span>
+            <span id="highRiskCount" class="map-stat-value high">0</span>
+          </div>
+
+          <div class="map-stat">
+            <span class="map-stat-label">Moderate</span>
+            <span id="moderateRiskCount" class="map-stat-value moderate"
+              >0</span
+            >
+          </div>
+
+          <div class="map-stat">
+            <span class="map-stat-label">Low Risk</span>
+            <span id="lowRiskCount" class="map-stat-value low">0</span>
+          </div>
+        </div>
+
+        <div id="selectedEarthquake" class="selected-earthquake" hidden>
+          <div class="selected-title">Selected Earthquake</div>
+
+          <div class="selected-grid">
+            <div>
+              <span>Magnitude</span><strong id="selectedMagnitude">-</strong>
+            </div>
+            <div><span>Depth</span><strong id="selectedDepth">-</strong></div>
+            <div>
+              <span>Latitude</span><strong id="selectedLatitude">-</strong>
+            </div>
+            <div>
+              <span>Longitude</span><strong id="selectedLongitude">-</strong>
+            </div>
+            <div><span>Risk</span><strong id="selectedRisk">-</strong></div>
+            <div>
+              <span>Location</span><strong id="selectedPlace">-</strong>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="use-earthquake-button"
+            onclick="loadSelectedEarthquake()"
+          >
+            Use This Earthquake for Prediction
+          </button>
+        </div>
+
+        <div class="map-instruction">
+          Low · Moderate · High · Critical · Click a marker to inspect an
+          earthquake
+        </div>
+      </section>
+
+      <!-- =========================
+     CONTACT SECTION
+========================= -->
+
+      <section class="contact-section">
+        <div class="contact-header">
+          <p class="eyebrow">Get In Touch</p>
+
+          <h2>Contact Us</h2>
+
+          <p>
+            Have a question, suggestion, or need assistance? Feel free to reach
+            out to us.
+          </p>
+        </div>
+
+        <div class="contact-content">
+          <!-- CONTACT INFORMATION -->
+
+          <div class="contact-info">
+            <div class="contact-item">
+              <span class="contact-icon">✉</span>
+
+              <div>
+                <span class="contact-label">Email</span>
+
+                <span class="contact-value"> support@example.com </span>
+              </div>
+            </div>
+
+            <div class="contact-item">
+              <span class="contact-icon">☎</span>
+
+              <div>
+                <span class="contact-label">Phone</span>
+
+                <span class="contact-value"> +91 98765 43210 </span>
+              </div>
+            </div>
+
+            <div class="contact-item">
+              <span class="contact-icon">⌖</span>
+
+              <div>
+                <span class="contact-label">Location</span>
+
+                <span class="contact-value"> Chennai, Tamil Nadu, India </span>
+              </div>
+            </div>
+          </div>
+          <!-- CONTACT FORM -->
+
+          <div class="contact-form">
+            <form>
+              <div class="contact-field">
+                <label for="contact-name"> Name </label>
+
+                <input
+                  type="text"
+                  id="contact-name"
+                  name="name"
+                  placeholder="Enter your name"
+                  required
+                />
+              </div>
+
+              <div class="contact-field">
+                <label for="contact-email"> Email </label>
+
+                <input
+                  type="email"
+                  id="contact-email"
+                  name="email"
+                  placeholder="Enter your email"
+                  required
+                />
+              </div>
+
+              <div class="contact-field">
+                <label for="contact-message"> Message </label>
+
+                <textarea
+                  id="contact-message"
+                  name="message"
+                  rows="5"
+                  placeholder="Write your message..."
+                  required
+                ></textarea>
+              </div>
+
+              <button type="submit" class="contact-button">Send Message</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+    <!-- Leaflet JavaScript -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    {% if false %} //
+    ============================================================ // EARTHQUAKE
+    MAP // ============================================================ const
+    earthquakeMap = L.map("earthquakeMap").setView( [20, 0], 2 ); //
+    OpenStreetMap L.tileLayer(
+    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19,
+    attribution: '&copy; OpenStreetMap contributors' } ).addTo(earthquakeMap);
+    let selectedMarker = null; function updateSelection(latitude, longitude,
+    locationName) { const selectedLat = Number(latitude).toFixed(6); const
+    selectedLng = Number(longitude).toFixed(6); if (selectedMarker === null) {
+    selectedMarker = L.marker( [latitude, longitude], { draggable: true }
+    ).addTo(earthquakeMap); selectedMarker.on("dragend", function (event) {
+    const position = event.target.getLatLng(); updateSelection( position.lat,
+    position.lng, document.getElementById("selectedLocation").textContent ); });
+    } else { selectedMarker.setLatLng([latitude, longitude]); }
+    document.getElementById("selectedLatitude").textContent = selectedLat;
+    document.getElementById("selectedLongitude").textContent = selectedLng;
+    document.getElementById("selectedLocation").textContent = locationName ||
+    "Selected location"; const latitudeInput = document.querySelector(
+    'input[name="latitude"]' ); const longitudeInput = document.querySelector(
+    'input[name="longitude"]' ); if (latitudeInput) { latitudeInput.value =
+    selectedLat; } if (longitudeInput) { longitudeInput.value = selectedLng; } }
+    earthquakeMap.on("click", function (event) { updateSelection(
+    event.latlng.lat, event.latlng.lng, "Selected location" ); }); async
+    function searchLocation() { const searchInput =
+    document.getElementById("mapSearch"); const query =
+    searchInput.value.trim(); if (!query) { return; } try { const response =
+    await fetch(
+    "https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" +
+    encodeURIComponent(query), { headers: { Accept: "application/json" } } ); if
+    (!response.ok) { throw new Error("Location search failed"); } const results
+    = await response.json(); if (results.length === 0) {
+    document.getElementById("selectedLocation").textContent = "Location not
+    found"; return; } const result = results[0]; const latitude =
+    Number(result.lat); const longitude = Number(result.lon);
+    earthquakeMap.setView([latitude, longitude], 10); updateSelection(latitude,
+    longitude, result.display_name); } catch (error) {
+    document.getElementById("selectedLocation").textContent = "Search
+    unavailable"; console.error(error); } }
+    document.getElementById("mapSearch").addEventListener( "keydown", function
+    (event) { if (event.key === "Enter") { event.preventDefault();
+    searchLocation(); } } ); //
+    ============================================================ // EARTHQUAKE
+    DATA FROM FLASK //
+    ============================================================ const
+    earthquakeData = { latitude: {{ map_data.latitude|tojson if map_data else 20
+    }}, longitude: {{ map_data.longitude|tojson if map_data else 0 }},
+    magnitude: {{ map_data.magnitude|tojson if map_data else 0 }}, depth: {{
+    map_data.depth|tojson if map_data else 0 }}, place: {{ (map_data.place if
+    map_data else 'No earthquake selected')|tojson }}, risk: {{ (map_data.risk
+    if map_data else 'No data')|tojson }}, time: {{ (map_data.time if map_data
+    else '')|tojson }} }; {% if map_data %} updateSelection(
+    earthquakeData.latitude, earthquakeData.longitude, earthquakeData.place );
+    {% endif %} // ============================================================
+    // ONLY SHOW MARKER WHEN REAL DATA EXISTS //
+    ============================================================ {% if map_data
+    %} const latitude = earthquakeData.latitude; const longitude =
+    earthquakeData.longitude; const magnitude = earthquakeData.magnitude; //
+    ============================================================ // MARKER SIZE
+    BASED ON MAGNITUDE //
+    ============================================================ const
+    markerRadius = Math.max( 8, Math.min( 30, magnitude * 4 ) ); //
+    ============================================================ // RISK COLOR
+    // ============================================================ let
+    riskColor = "#3ecf9a"; if ( earthquakeData.risk === "Moderate Risk" ) {
+    riskColor = "#f4c95d"; } else if ( earthquakeData.risk === "High Risk" ) {
+    riskColor = "#ff6a3d"; } else if ( earthquakeData.risk === "Critical Risk" )
+    { riskColor = "#ff3030"; } //
+    ============================================================ // EARTHQUAKE
+    MARKER // ============================================================ const
+    earthquakeMarker = L.circleMarker( [ latitude, longitude ], { radius:
+    markerRadius, fillColor: riskColor, color: "#ffffff", weight: 2, opacity: 1,
+    fillOpacity: 0.75 } ).addTo( earthquakeMap ); //
+    ============================================================ // POPUP //
+    ============================================================
+    earthquakeMarker.bindPopup(`
+
+    <div style="font-family: Arial, sans-serif; min-width: 220px">
+      <h3 style="margin-top: 0; margin-bottom: 10px">Earthquake Event</h3>
+
+      <b>Location:</b>
+      ${earthquakeData.place}
+      <br /><br />
+
+      <b>Magnitude:</b>
+      ${earthquakeData.magnitude}
+      <br />
+
+      <b>Depth:</b>
+      ${earthquakeData.depth} km
+      <br />
+
+      <b>Risk:</b>
+      ${earthquakeData.risk}
+      <br />
+
+      <b>Coordinates:</b>
+      ${latitude}, ${longitude}
+    </div>
+
+    `); // ============================================================ //
+    CENTER MAP ON EARTHQUAKE //
+    ============================================================
+    earthquakeMap.setView( [ latitude, longitude ], 7 ); {% endif %} {% endif %}
+
+    <script>
+      let earthquakeMap;
+      let earthquakeData = [];
+      let mapMarkers = [];
+      let selectedEarthquake = null;
+
+      function getRiskColor(risk) {
+        if (risk === "Critical Risk") return "#ff3030";
+        if (risk === "High Risk") return "#ff6a3d";
+        if (risk === "Moderate Risk") return "#f4c95d";
+        return "#3ecf9a";
+      }
+
+      function initializeEarthquakeMap() {
+        earthquakeMap = L.map("earthquakeMap", {
+          worldCopyJump: true,
+        });
+
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 18,
+          minZoom: 2,
+          attribution: "&copy; OpenStreetMap contributors",
+        }).addTo(earthquakeMap);
+
+        earthquakeMap.fitBounds([
+          [-60, -180],
+          [75, 180],
+        ]);
+        loadEarthquakeData();
+      }
+
+      async function loadEarthquakeData() {
+        try {
+          const response = await fetch("{{ url_for('earthquake_map_data') }}");
+          const result = await response.json();
+
+          if (!response.ok || !result.success) {
+            throw new Error(
+              result.error || "Unable to load earthquake dataset.",
+            );
+          }
+
+          earthquakeData = result.data;
+          displayEarthquakes(earthquakeData);
+        } catch (error) {
+          console.error("Map loading error:", error);
+          document.getElementById("totalEarthquakes").textContent = "Error";
+        }
+      }
+
+      function displayEarthquakes(records) {
+        mapMarkers.forEach((marker) => earthquakeMap.removeLayer(marker));
+        mapMarkers = [];
+
+        let highRisk = 0;
+        let moderateRisk = 0;
+        let lowRisk = 0;
+
+        records.forEach((earthquake) => {
+          const magnitude = Number(earthquake.magnitude);
+          const latitude = Number(earthquake.latitude);
+          const longitude = Number(earthquake.longitude);
+
+          if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+
+          if (
+            earthquake.risk === "High Risk" ||
+            earthquake.risk === "Critical Risk"
+          ) {
+            highRisk += 1;
+          } else if (earthquake.risk === "Moderate Risk") {
+            moderateRisk += 1;
+          } else {
+            lowRisk += 1;
+          }
+
+          const marker = L.circleMarker([latitude, longitude], {
+            radius: Math.max(4, Math.min(18, magnitude * 2.5)),
+            fillColor: getRiskColor(earthquake.risk),
+            color: "#ffffff",
+            weight: 1,
+            opacity: 1,
+            fillOpacity: 0.75,
+          }).addTo(earthquakeMap);
+
+          marker.bindPopup(
+            `<div style="min-width:240px;font-family:Arial,sans-serif;">
+              <h3 style="margin:0 0 10px;">Earthquake Event</h3>
+              <b>Magnitude:</b> ${magnitude}<br>
+              <b>Depth:</b> ${earthquake.depth} km<br>
+              <b>Risk:</b> ${earthquake.risk}<br>
+              <b>Location:</b> ${earthquake.place}<br>
+              <b>Coordinates:</b> ${latitude.toFixed(4)}, ${longitude.toFixed(4)}<br><br>
+              <button type="button" onclick="selectEarthquakeById('${String(earthquake.id).replace(/'/g, "\\'")}')"
+                style="width:100%;padding:9px;border:none;border-radius:4px;background:#ff6a3d;color:#17110d;font-weight:bold;cursor:pointer;">
+                Use This Earthquake
+              </button>
+            </div>`,
+          );
+
+          marker.on("click", () => showSelectedEarthquake(earthquake));
+          mapMarkers.push(marker);
+        });
+
+        document.getElementById("totalEarthquakes").textContent =
+          records.length;
+        document.getElementById("highRiskCount").textContent = highRisk;
+        document.getElementById("moderateRiskCount").textContent = moderateRisk;
+        document.getElementById("lowRiskCount").textContent = lowRisk;
+      }
+
+      function selectEarthquakeById(id) {
+        const earthquake = earthquakeData.find(
+          (item) => String(item.id) === String(id),
+        );
+        if (earthquake) showSelectedEarthquake(earthquake);
+      }
+
+      function showSelectedEarthquake(earthquake) {
+        selectedEarthquake = earthquake;
+        document.getElementById("selectedEarthquake").hidden = false;
+        document.getElementById("selectedMagnitude").textContent =
+          earthquake.magnitude;
+        document.getElementById("selectedDepth").textContent =
+          `${earthquake.depth} km`;
+        document.getElementById("selectedLatitude").textContent = Number(
+          earthquake.latitude,
+        ).toFixed(6);
+        document.getElementById("selectedLongitude").textContent = Number(
+          earthquake.longitude,
+        ).toFixed(6);
+        document.getElementById("selectedRisk").textContent = earthquake.risk;
+        document.getElementById("selectedPlace").textContent = earthquake.place;
+      }
+
+      function setInput(name, value) {
+        const input = document.querySelector(`[name="${name}"]`);
+        if (input) input.value = value ?? "";
+      }
+
+      function loadSelectedEarthquake() {
+        if (!selectedEarthquake) {
+          alert("Please select an earthquake first.");
+          return;
+        }
+
+        const earthquake = selectedEarthquake;
+        const fields = {
+          time: earthquake.time,
+          latitude: earthquake.latitude,
+          longitude: earthquake.longitude,
+          depth: earthquake.depth,
+          mag: earthquake.magnitude,
+          magType: earthquake.magType,
+          nst: earthquake.nst,
+          gap: earthquake.gap,
+          dmin: earthquake.dmin,
+          rms: earthquake.rms,
+          id: earthquake.id,
+          updated: earthquake.updated,
+          place: earthquake.place,
+          type: earthquake.type,
+          horizontalError: earthquake.horizontalError,
+          depthError: earthquake.depthError,
+          magError: earthquake.magError,
+          magNst: earthquake.magNst,
+        };
+
+        Object.entries(fields).forEach(([name, value]) =>
+          setInput(name, value),
+        );
+        document.querySelector('form[action*="predict"]').scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      }
+
+      function filterEarthquakes() {
+        const minimumMagnitude =
+          Number(document.getElementById("magnitudeFilter").value) || 0;
+        const selectedRisk = document.getElementById("riskFilter").value;
+        displayEarthquakes(
+          earthquakeData.filter((earthquake) => {
+            return (
+              Number(earthquake.magnitude) >= minimumMagnitude &&
+              (selectedRisk === "all" || earthquake.risk === selectedRisk)
+            );
+          }),
+        );
+      }
+
+      function showAllEarthquakes() {
+        document.getElementById("magnitudeFilter").value = 0;
+        document.getElementById("riskFilter").value = "all";
+        document.getElementById("mapSearch").value = "";
+        displayEarthquakes(earthquakeData);
+        earthquakeMap.fitBounds([
+          [-60, -180],
+          [75, 180],
+        ]);
+      }
+
+      function searchEarthquake() {
+        const query = document
+          .getElementById("mapSearch")
+          .value.trim()
+          .toLowerCase();
+        if (!query) {
+          showAllEarthquakes();
+          return;
+        }
+
+        const results = earthquakeData.filter((earthquake) => {
+          return String(earthquake.place).toLowerCase().includes(query);
+        });
+
+        if (!results.length) {
+          alert(`No earthquake found for: ${query}`);
+          return;
+        }
+
+        displayEarthquakes(results);
+        const first = results[0];
+        earthquakeMap.setView(
+          [Number(first.latitude), Number(first.longitude)],
+          7,
+        );
+        showSelectedEarthquake(first);
+      }
+
+      document.addEventListener("DOMContentLoaded", initializeEarthquakeMap);
+    </script>
+  </body>
+</html>

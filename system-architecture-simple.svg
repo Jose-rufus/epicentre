@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title description">
+  <title id="title">Simple system architecture for earthquake prediction system</title>
+  <desc id="description">User enters data, web page sends data to Flask backend, Decision Tree predicts status, rule based risk classification produces map, recommendation, and history outputs. Dataset and saved model files support the application.</desc>
+  <defs>
+    <style>
+      .bg { fill: #fbfaf7; }
+      .title { font: 700 38px Arial, sans-serif; fill: #183b63; }
+      .subtitle { font: 400 19px Arial, sans-serif; fill: #5c6977; }
+      .box { fill: #ffffff; stroke: #2d6b8a; stroke-width: 3; rx: 18; }
+      .box-accent { fill: #e6f3f5; stroke: #2b8a8a; stroke-width: 3; rx: 18; }
+      .box-output { fill: #fff6e6; stroke: #d89428; stroke-width: 3; rx: 18; }
+      .data-box { fill: #f1f5f8; stroke: #8094a6; stroke-width: 2.5; rx: 16; }
+      .head { font: 700 22px Arial, sans-serif; fill: #183b63; text-anchor: middle; }
+      .body { font: 400 17px Arial, sans-serif; fill: #354657; text-anchor: middle; }
+      .small { font: 400 15px Arial, sans-serif; fill: #506173; text-anchor: middle; }
+      .arrow { stroke: #183b63; stroke-width: 4; fill: none; marker-end: url(#arrowhead); }
+      .dashed { stroke: #2b8a8a; stroke-width: 3; stroke-dasharray: 10 8; fill: none; marker-end: url(#arrowheadGreen); }
+    </style>
+    <marker id="arrowhead" markerWidth="11" markerHeight="11" refX="9" refY="5.5" orient="auto"><path d="M0,0 L11,5.5 L0,11 Z" fill="#183b63"/></marker>
+    <marker id="arrowheadGreen" markerWidth="11" markerHeight="11" refX="9" refY="5.5" orient="auto"><path d="M0,0 L11,5.5 L0,11 Z" fill="#2b8a8a"/></marker>
+  </defs>
+
+  <rect class="bg" width="1600" height="900"/>
+  <text class="title" x="800" y="72" text-anchor="middle">System Architecture — Earthquake Prediction System</text>
+  <text class="subtitle" x="800" y="108" text-anchor="middle">Simple flow from user input to earthquake status, risk level, and visual output</text>
+
+  <rect class="box" x="90" y="285" width="205" height="130"/>
+  <text class="head" x="192" y="333">USER</text>
+  <text class="body" x="192" y="365">Enters earthquake</text>
+  <text class="body" x="192" y="390">details</text>
+
+  <rect class="box" x="380" y="285" width="235" height="130"/>
+  <text class="head" x="497" y="333">WEB PAGE</text>
+  <text class="body" x="497" y="365">Form and</text>
+  <text class="body" x="497" y="390">interactive map</text>
+
+  <rect class="box-accent" x="700" y="275" width="245" height="150"/>
+  <text class="head" x="822" y="323">FLASK BACKEND</text>
+  <text class="body" x="822" y="356">Validates input</text>
+  <text class="body" x="822" y="382">Preprocesses data</text>
+  <text class="body" x="822" y="408">Encodes text fields</text>
+
+  <rect class="box-accent" x="1030" y="275" width="220" height="150"/>
+  <text class="head" x="1140" y="323">DECISION TREE</text>
+  <text class="body" x="1140" y="356">Predicts</text>
+  <text class="body" x="1140" y="382">earthquake status</text>
+
+  <rect class="box-output" x="1335" y="275" width="180" height="150"/>
+  <text class="head" x="1425" y="323">RISK LEVEL</text>
+  <text class="body" x="1425" y="356">Magnitude rule</text>
+  <text class="small" x="1425" y="382">Low · Moderate</text>
+  <text class="small" x="1425" y="404">High · Critical</text>
+
+  <path class="arrow" d="M295 350 H380"/>
+  <path class="arrow" d="M615 350 H700"/>
+  <path class="arrow" d="M945 350 H1030"/>
+  <path class="arrow" d="M1250 350 H1335"/>
+
+  <rect class="box-output" x="515" y="575" width="570" height="155"/>
+  <text class="head" x="800" y="625">OUTPUT</text>
+  <text class="body" x="800" y="660">Predicted status · Risk level · Safety recommendation</text>
+  <text class="body" x="800" y="692">Map marker · Prediction history</text>
+  <path class="arrow" d="M1425 425 V505 H800 V575"/>
+
+  <rect class="data-box" x="95" y="585" width="280" height="135"/>
+  <text class="head" x="235" y="630">DATA &amp; MODEL FILES</text>
+  <text class="small" x="235" y="662">earthquake1826_2026.csv</text>
+  <text class="small" x="235" y="688">model.pkl · encoders.pkl</text>
+  <path class="dashed" d="M375 652 H700 V425"/>
+
+  <text class="small" x="800" y="825">The Decision Tree predicts earthquake status. Risk level is calculated separately from magnitude.</text>
+</svg>

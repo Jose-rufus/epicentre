@@ -1,0 +1,178 @@
+<!doctype html>
+<html>
+  <!--From https://codepen.io/frytyler/pen/EGdtg-->
+
+  <head>
+    <meta charset="UTF-8" />
+    <title>ML API</title>
+    <link
+      href="https://fonts.googleapis.com/css?family=Pacifico"
+      rel="stylesheet"
+      type="text/css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css?family=Arimo"
+      rel="stylesheet"
+      type="text/css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css?family=Hind:300"
+      rel="stylesheet"
+      type="text/css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css?family=Open+Sans+Condensed:300"
+      rel="stylesheet"
+      type="text/css"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+  </head>
+
+  <body>
+    <div class="login">
+      <div style="width: 100%">
+        <h1>ISOC Members</h1>
+
+        <!-- Main Input For Receiving Query to our ML -->
+        <form action="{{ url_for('predict')}}" method="post">
+          <div style="display: flex; gap: 80px">
+            <div>
+              <input
+                type="text"
+                name="time"
+                placeholder="Enter the value for Gender"
+                required="required"
+              />
+              <input
+                type="text"
+                name="latitude"
+                placeholder="Enter the value for Age"
+                required="required"
+              />
+              <input
+                type="text"
+                name="longitude"
+                placeholder="Enter the value for Member_ISOC_forum"
+                required="required"
+              />
+              <input
+                type="text"
+                name="depth"
+                placeholder="Enter the value for Prefered_growth_forum"
+                required="required"
+              />
+              <input
+                type="text"
+                name="mag"
+                placeholder="Enter the value for Belive_benefits_forum"
+                required="required"
+              />
+              <input
+                type="text"
+                name="magType"
+                placeholder="Enter the value for mode_discussions"
+                required="required"
+              />
+              <input
+                type="text"
+                name="nst"
+                placeholder="Enter the value for Participate_Internship_forum"
+                required="required"
+              />
+              <input
+                type="text"
+                name="gap"
+                placeholder="Enter the value for If_offered_participate_internship"
+                required="required"
+              />
+            </div>
+            <div>
+              <input
+                type="text"
+                name="dmin"
+                placeholder="Enter the value for prior_experience_internships"
+                required="required"
+              />
+              <input
+                type="text"
+                name="rms"
+                placeholder="Enter the value for need_more_information_before_decide_internship"
+                required="required"
+              />
+              <input
+                type="text"
+                name="id"
+                placeholder="Enter the value for initiatives_local_global_scope"
+                required="required"
+              />
+              <input
+                type="text"
+                name="updated"
+                placeholder="Enter the value for interested_fellowships_global level:"
+                required="required"
+              />
+              <input
+                type="text"
+                name="place"
+                placeholder="Enter the value for aware_gender_equality_issues"
+                required="required"
+              />
+              <input
+                type="text"
+                name="type"
+                placeholder="Enter the value for female_member_ISOC"
+                required="required"
+              />
+              <input
+                type="text"
+                name="horizontalError"
+                placeholder="Enter the value for participate_gender_equality_discussion"
+                required="required"
+              />
+              <input
+                type="text"
+                name="depthError"
+                placeholder="Enter the value for aware_gender_equality_initiatives"
+                required="required"
+              />
+              <input
+                type="text"
+                name="magError"
+                placeholder="Enter the value for aware_gender_equality_initiatives"
+                required="required"
+              />
+              <input
+                type="text"
+                name="magNst"
+                placeholder="Enter the value for aware_gender_equality_initiatives"
+                required="required"
+              />
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block btn-large">
+            Predict
+          </button>
+        </form>
+
+        <br />
+        <br />
+      </div>
+      <div>
+        <span
+          style="
+            color: darkorange;
+            font-weight: 800;
+            background-color: rgb(171, 235, 214);
+            padding: 20px;
+            border-radius: 20px 0px;
+          "
+          >{{prediction_text }}</span
+        >
+      </div>
+    </div>
+  </body>
+</html>
